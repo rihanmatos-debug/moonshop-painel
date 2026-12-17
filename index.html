@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d1015">
+<title>Painel MoonShop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="entrada" class="entrada">
+  <form id="form-senha" class="entrada-caixa" autocomplete="on">
+    <div class="marca"><span class="marca-ic">M</span> Painel MoonShop</div>
+    <p>Os números da loja estão protegidos. Digite a senha para abrir.</p>
+    <input type="text" name="username" value="painel" autocomplete="username" hidden>
+    <label for="senha">Senha</label>
+    <input id="senha" name="password" type="password" autocomplete="current-password" required>
+    <label class="lembrar"><input type="checkbox" id="lembrar" checked> Lembrar neste aparelho</label>
+    <button type="submit" id="entrar">Abrir o painel</button>
+    <p class="erro" id="erro" hidden>Senha errada. Tente de novo.</p>
+  </form>
+</div>
+
+<div id="app" hidden>
+<header class="topo">
+  <div class="topo-l"><span class="marca-ic">M</span><div><h1>Painel MoonShop</h1><p class="sub" id="atualizado">—</p></div></div>
+  <button class="sair" id="sair" type="button">Sair</button>
+</header>
+<nav class="abas" role="tablist" aria-label="Partes do painel"></nav>
+<div class="per-bar" id="periodo">
+  <div class="seg" id="per-seg" role="group" aria-label="Período"></div>
+  <div class="per-datas" id="per-datas" hidden><label for="per-de">De</label><input type="date" id="per-de"><label for="per-ate">até</label><input type="date" id="per-ate"></div>
+  <p class="per-txt" id="per-txt"></p>
+</div>
+<main id="conteudo"></main>
+<footer class="rodape">Vendas reais da Centralcart; gasto, toques e compras por anúncio da Meta Ads. Atualiza sozinho de hora em hora quando o PC está ligado.</footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
