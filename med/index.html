@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d1015">
+<title>MEDs MoonShop</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+#app{max-width:760px}
+.filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.filtros input{flex:1 1 220px;font-size:16px;padding:9px 14px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.med{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:12px}
+.med.avisada{opacity:.62}
+.med-t{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.med h2{margin:0;font-size:17px;overflow-wrap:anywhere}
+.med-t span{color:var(--mut);font-size:13px;flex:none}
+.med dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0}
+.med dt{color:var(--mut)}.med dd{margin:0;overflow-wrap:anywhere}
+.med-t .nova{color:var(--bad);margin-left:8px;font-size:12.5px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px}
+.acoes button{min-height:44px;border-radius:10px;padding:0 16px;cursor:pointer;border:1px solid var(--line);background:var(--panel2);font-weight:600}
+.acoes .copiar{background:var(--azul);border-color:var(--azul);color:#fff;flex:1 1 180px}
+</style>
+</head>
+<body>
+<div id="entrada" class="entrada">
+  <form id="form-senha" class="entrada-caixa">
+    <div class="marca"><span class="marca-ic">M</span> MEDs MoonShop</div>
+    <p>Digite a senha para ver quem abriu MED.</p>
+    <input type="text" name="username" value="meds" autocomplete="username" hidden>
+    <label for="senha">Senha</label>
+    <input id="senha" name="password" type="password" autocomplete="current-password" required>
+    <label class="lembrar"><input type="checkbox" id="lembrar" checked> Lembrar neste aparelho</label>
+    <button type="submit" id="entrar">Abrir</button>
+    <p class="erro" id="erro" role="alert" hidden></p>
+  </form>
+</div>
+<div id="app" hidden>
+  <header class="topo">
+    <div class="topo-l"><span class="marca-ic">M</span><div><h1>MEDs abertas</h1><p class="sub" id="atualizado"></p></div></div>
+    <button class="sair" id="sair" type="button">Sair</button>
+  </header>
+  <p class="sub">Copie os dados e mande para o Rihan. Não precisa responder o cliente sobre a MED.</p>
+  <div class="filtros">
+    <div class="seg" id="seg" role="group" aria-label="Quais MEDs mostrar"></div>
+    <input id="busca" type="search" placeholder="Nome, celular, e-mail ou pedido" aria-label="Buscar MED">
+  </div>
+  <main id="lista"></main>
+</div>
+<script src="med.js"></script>
+</body>
+</html>
