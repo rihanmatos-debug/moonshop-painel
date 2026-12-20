@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const GUARDA = 'meds-moonshop-senha', AVISADAS = 'meds-moonshop-avisadas';
-let D = null, senhaAtual = '', filtro = '30';
+let D = null, senhaAtual = '', filtro = 'todas';
 let avisadas = new Set(JSON.parse(localStorage.getItem(AVISADAS) || '[]'));
 
 const baixar = async () => {
@@ -22,20 +22,19 @@ const fone = (f) => {
   const n = String(f).replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
   return /^\d{10,11}$/.test(n) ? `(${n.slice(0, 2)}) ${n.slice(2, -4)}-${n.slice(-4)}` : f || '—';
 };
-const texto = (m) => ['🚨 MED aberta', 'Cliente: ' + (m.nome || '—'), 'Celular: ' + fone(m.fone), 'E-mail: ' + (m.email || '—'), 'Pedido: #' + m.pedido, 'Produto: ' + (m.produto || '—'), 'Valor: ' + dinheiro(m.valor), 'Motivo: ' + m.motivo, 'Aberta em: ' + dataHora(m.aberta)].join('\n');
-const recente = (m) => new Date(D.gerado) - new Date(m.aberta) <= 30 * 864e5;
+const texto = (m) => ['🚨 MED aberta', 'Cliente: ' + (m.nome || '—'), 'Celular: ' + fone(m.fone), 'E-mail: ' + (m.email || '—'), 'Pedido: #' + m.pedido, 'Produto: ' + (m.produto || '—'), 'Valor: ' + dinheiro(m.valor), 'Comprou em: ' + (m.comprou ? dataHora(m.comprou) : '—'), 'Situação: ' + m.situacao, 'Vencimento da disputa: ' + dataHora(m.vence)].join('\n');
 const marcar = (id, sim) => { if (sim) avisadas.add(id); else avisadas.delete(id); localStorage.setItem(AVISADAS, JSON.stringify([...avisadas])); desenhar(); };
 
-const FILTROS = {30: ['Últimos 30 dias', recente], falta: ['Falta avisar', (m) => recente(m) && !avisadas.has(m.pedido)], todas: ['Todas', () => true]};
+const FILTROS = {todas: ['Todas', () => true], falta: ['Falta avisar', (m) => !avisadas.has(m.pedido)]};
 function desenhar() {
-  $('#seg').replaceChildren(...['30', 'falta', 'todas'].map((k) => {
+  $('#seg').replaceChildren(...['todas', 'falta'].map((k) => {
     const b = el('button', '', FILTROS[k][0] + ' (' + D.meds.filter(FILTROS[k][1]).length + ')');
     b.type = 'button'; b.setAttribute('aria-pressed', k === filtro); b.onclick = () => { filtro = k; desenhar(); };
     return b;
   }));
   const q = $('#busca').value.trim().toLowerCase(), dig = q.replace(/\D/g, '');
   const ver = D.meds.filter(FILTROS[filtro][1]).filter((m) => !q || [m.nome, m.email, '#' + m.pedido].join(' ').toLowerCase().includes(q) || (dig.length > 3 && !/[a-z@#]/.test(q) && String(m.fone).replace(/\D/g, '').includes(dig)));
-  $('#lista').replaceChildren(...(ver.length ? ver.map(cartao) : [el('p', 'nota', q ? 'Nenhuma MED encontrada nessa busca.' : 'Nenhuma MED aqui.')]));
+  $('#lista').replaceChildren(...(ver.length ? ver.map(cartao) : [el('p', 'nota', q ? 'Nenhuma MED encontrada nessa busca.' : filtro === 'falta' && D.meds.length ? 'Tudo avisado.' : 'Nenhuma MED aberta.')]));
 }
 function cartao(m) {
   const c = el('article', 'med' + (avisadas.has(m.pedido) ? ' avisada' : ''));
@@ -43,7 +42,7 @@ function cartao(m) {
   if (m.nova) h.append(el('span', 'chip nova', 'Nova'));
   t.append(h, el('span', '', dinheiro(m.valor)));
   const dl = el('dl');
-  [['Celular', fone(m.fone)], ['E-mail', m.email || '—'], ['Pedido', '#' + m.pedido], ['Produto', m.produto || '—'], ['Motivo', m.motivo], ['Aberta em', dataHora(m.aberta)]].forEach(([a, b]) => dl.append(el('dt', '', a), el('dd', '', b)));
+  [['Celular', fone(m.fone)], ['E-mail', m.email || '—'], ['Pedido', '#' + m.pedido], ['Produto', m.produto || '—'], ['Comprou em', m.comprou ? dataHora(m.comprou) : '—'], ['Situação', m.situacao], ['Vencimento', dataHora(m.vence)]].forEach(([a, b]) => dl.append(el('dt', '', a), el('dd', '', b)));
   const ac = el('div', 'acoes'), cp = el('button', 'copiar', 'Copiar para o Rihan');
   cp.type = 'button';
   cp.onclick = async () => { try { await navigator.clipboard.writeText(texto(m)); cp.textContent = 'Copiado! Cole na conversa'; } catch { cp.textContent = 'Não copiou. Tente de novo'; } setTimeout(() => { cp.textContent = 'Copiar para o Rihan'; }, 2500); };
