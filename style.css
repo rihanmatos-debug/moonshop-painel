@@ -162,7 +162,7 @@ tr.dest td:first-child{box-shadow:inset 3px 0 var(--warn)}
 .md a{color:var(--azul)}
 .md-tab{overflow-x:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:10px}
 .md-tab table{border-collapse:collapse;width:100%;font-size:14px}
-.md-tab th,.md-tab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.md-tab th,.md-tab td{white-space:normal;padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .md-tab th{background:var(--panel2);font-weight:600;white-space:nowrap}
 .md-tab tr:last-child td{border-bottom:0}
 #sel-analise{max-width:min(560px,80vw)}
@@ -171,5 +171,6 @@ tr.dest td:first-child{box-shadow:inset 3px 0 var(--warn)}
  .md-tab tr{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:6px 10px}
  .md-tab td{border:0;padding:3px 0;display:flex;gap:10px;justify-content:space-between}
  .md-tab td::before{content:attr(data-c);color:var(--mut);flex:none;max-width:45%}
+ .md-tab td>span{flex:1;text-align:right;overflow-wrap:anywhere;white-space:normal}
  .md-tab td:first-child{font-weight:600}
 }

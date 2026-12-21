@@ -431,7 +431,7 @@ const markdown = (md) => {
       while (i < L.length && L[i].trim().startsWith('|')) rows.push(celulas(L[i++]));
       const w = el('div', 'md-tab'), tb = el('table'), th = el('thead'), tr = el('tr');
       cab.forEach((c) => tr.append(inline(el('th'), c))); th.append(tr); const bd = el('tbody');
-      rows.forEach((rw) => { const t2 = el('tr'); rw.forEach((c, k) => { const td = inline(el('td'), c); td.dataset.c = cab[k] || ''; t2.append(td); }); bd.append(t2); });
+      rows.forEach((rw) => { const t2 = el('tr'); rw.forEach((c, k) => { const td = el('td'); td.append(inline(el('span'), c)); td.dataset.c = cab[k] || ''; t2.append(td); }); bd.append(t2); });
       tb.append(th, bd); w.append(tb); box.append(w); continue;
     }
     h = l.match(/^(\s*)([-*]|\d+\.) (.*)/);
