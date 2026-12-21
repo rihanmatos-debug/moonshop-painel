@@ -41,7 +41,7 @@ const entrar = async (senha, lembrar) => {
   try {
     const bruto = await abrirDados(senha);
     if (lembrar) localStorage.setItem(GUARDA, senha); else localStorage.removeItem(GUARDA);
-    D = {gerado: bruto.gerado, img: bruto.img || {}};
+    D = {gerado: bruto.gerado, img: bruto.img || {}, analises: bruto.analises || []};
     Object.entries(bruto.csv).forEach(([k, t]) => { D[k] = parseCSV(t); });
     $('#entrada').hidden = true; $('#app').hidden = false;
     iniciar();
@@ -53,7 +53,7 @@ $('#sair').addEventListener('click', () => { localStorage.removeItem(GUARDA); lo
 
 // ---------- período ----------
 const PER = {tipo: 'hoje', de: null, ate: null};
-const PM = {janela: 'per', mostrar: 'recentes', ordem: 'gasto', camp: 'per', ck: 'total', aba: 'resumo', funilDia: null};
+const PM = {analise: 0, janela: 'per', mostrar: 'recentes', ordem: 'gasto', camp: 'per', ck: 'total', aba: 'resumo', funilDia: null};
 const diasDisp = () => D.dias.map((r) => r.dia).sort();
 const intervalo = () => {
   const Ds = diasDisp(), n = Ds.length; if (!n) return null;
@@ -98,7 +98,7 @@ const adsPer = () => { const iv = intervalo(); return iv ? D.anuncio_dia.filter(
 const imgDe = (u) => (u && D.img[u] ? 'img/' + D.img[u] : '');
 
 // ---------- abas ----------
-const ABAS = [['resumo', 'Resumo'], ['anuncios', 'Anúncios'], ['campanhas', 'Campanhas'], ['testes', 'Testes'], ['angulos', 'Ângulos'], ['funil', 'Funil'], ['checkout', 'Checkout'], ['mudancas', 'Mudanças']];
+const ABAS = [['resumo', 'Resumo'], ['analises', 'Análises'], ['anuncios', 'Anúncios'], ['campanhas', 'Campanhas'], ['testes', 'Testes'], ['angulos', 'Ângulos'], ['funil', 'Funil'], ['checkout', 'Checkout'], ['mudancas', 'Mudanças']];
 const COM_PERIODO = ['resumo', 'anuncios', 'campanhas'];
 const TELAS = {};
 const desenha = () => {
@@ -401,6 +401,60 @@ TELAS.mudancas = (m) => {
     rs.forEach((r) => { const li = el('li'), d = el('div'); d.append(el('b', null, r.assunto), el('p', null, r.detalhe)); li.append(el('span', 'q', r.quando), d); ul.append(li); });
     s.append(ul);
   });
+};
+
+// ---------- análises (markdown simples, sem HTML de fora) ----------
+const inline = (pai, s) => {
+  const re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)/g; let i = 0, x;
+  while ((x = re.exec(s))) {
+    if (x.index > i) pai.append(s.slice(i, x.index));
+    if (x[1] != null) { const b = el('strong'); inline(b, x[1]); pai.append(b); }
+    else if (x[2] != null) pai.append(el('code', null, x[2]));
+    else if (/^https:\/\//.test(x[4])) { const a = el('a', null, x[3]); a.href = x[4]; a.target = '_blank'; a.rel = 'noopener'; pai.append(a); }
+    else pai.append(x[3]);
+    i = re.lastIndex;
+  }
+  if (i < s.length) pai.append(s.slice(i));
+  return pai;
+};
+const celulas = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+const markdown = (md) => {
+  const box = el('article', 'md'), L = md.replace(/\r/g, '').split('\n'); let i = 0, lista = null;
+  const fecha = () => { lista = null; };
+  while (i < L.length) {
+    const l = L[i];
+    if (!l.trim()) { fecha(); i++; continue; }
+    let h = l.match(/^(#{1,3}) (.*)/);
+    if (h) { fecha(); box.append(inline(el('h' + (h[1].length + 1)), h[2])); i++; continue; }
+    if (l.trim().startsWith('|') && L[i + 1] && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1])) {
+      fecha(); const cab = celulas(l); i += 2; const rows = [];
+      while (i < L.length && L[i].trim().startsWith('|')) rows.push(celulas(L[i++]));
+      const w = el('div', 'md-tab'), tb = el('table'), th = el('thead'), tr = el('tr');
+      cab.forEach((c) => tr.append(inline(el('th'), c))); th.append(tr); const bd = el('tbody');
+      rows.forEach((rw) => { const t2 = el('tr'); rw.forEach((c, k) => { const td = inline(el('td'), c); td.dataset.c = cab[k] || ''; t2.append(td); }); bd.append(t2); });
+      tb.append(th, bd); w.append(tb); box.append(w); continue;
+    }
+    h = l.match(/^(\s*)([-*]|\d+\.) (.*)/);
+    if (h) {
+      const tipo = /\d/.test(h[2]) ? 'ol' : 'ul', sub = h[1].length >= 2 && lista && lista.lastChild;
+      let alvo = sub ? (sub.querySelector(':scope > ' + tipo) || sub.appendChild(el(tipo))) : lista;
+      if (!sub && (!lista || lista.tagName.toLowerCase() !== tipo)) { lista = el(tipo); box.append(lista); alvo = lista; }
+      alvo.append(inline(el('li'), h[3])); i++; continue;
+    }
+    if (l.startsWith('>')) { fecha(); box.append(inline(el('blockquote'), l.replace(/^>\s?/, ''))); i++; continue; }
+    fecha(); const p = el('p'); let t = l.trim(); i++;
+    while (i < L.length && L[i].trim() && !/^(#|\||\s*[-*] |\s*\d+\. |>)/.test(L[i])) t += ' ' + L[i++].trim();
+    box.append(inline(p, t));
+  }
+  return box;
+};
+const nomeAnalise = (a) => { const d = a.arquivo.slice(0, 10); return dc(d) + ' · ' + a.titulo; };
+TELAS.analises = (m) => {
+  if (!D.analises.length) { m.append(el('p', 'nota', 'Nenhuma análise publicada ainda.')); return; }
+  const bar = el('div', 'barra-f');
+  bar.append(sel(D.analises.map((a, k) => [String(k), nomeAnalise(a)]), String(PM.analise), (v) => { PM.analise = +v; desenha(); }, 'Análise', 'sel-analise'));
+  m.append(bar, markdown(D.analises[PM.analise].md));
+  m.append(el('p', 'nota', 'Análises escritas pelo Claude, as mais novas primeiro. Os números são os do dia em que cada uma foi feita.'));
 };
 
 const salva = localStorage.getItem(GUARDA);

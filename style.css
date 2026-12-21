@@ -153,3 +153,23 @@ tr.dest td:first-child{box-shadow:inset 3px 0 var(--warn)}
   .fun-l{grid-template-columns:minmax(0,1fr) 4.5em}.fun-l .b{grid-column:1/-1;grid-row:2}
 }
 @media (prefers-reduced-motion:no-preference){.seg button,.abas button{transition:background .15s,color .15s}}
+
+.md{max-width:860px;line-height:1.6}
+.md h2{font-size:21px;margin:18px 0 8px}.md h3{font-size:17px;margin:22px 0 8px;padding-top:12px;border-top:1px solid var(--line)}.md h4{font-size:15px;margin:16px 0 6px}
+.md p,.md ul,.md ol{margin:0 0 10px}.md ul,.md ol{padding-left:22px}.md li{margin:3px 0}
+.md code{background:var(--panel2);padding:1px 5px;border-radius:5px;font-size:13px}
+.md blockquote{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--azul);background:var(--panel);border-radius:6px}
+.md a{color:var(--azul)}
+.md-tab{overflow-x:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:10px}
+.md-tab table{border-collapse:collapse;width:100%;font-size:14px}
+.md-tab th,.md-tab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.md-tab th{background:var(--panel2);font-weight:600;white-space:nowrap}
+.md-tab tr:last-child td{border-bottom:0}
+#sel-analise{max-width:min(560px,80vw)}
+@media (max-width:640px){
+ .md-tab{border:0}.md-tab table,.md-tab tbody,.md-tab tr,.md-tab td{display:block;width:100%}.md-tab thead{display:none}
+ .md-tab tr{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:6px 10px}
+ .md-tab td{border:0;padding:3px 0;display:flex;gap:10px;justify-content:space-between}
+ .md-tab td::before{content:attr(data-c);color:var(--mut);flex:none;max-width:45%}
+ .md-tab td:first-child{font-weight:600}
+}
