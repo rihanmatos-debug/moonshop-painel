@@ -53,7 +53,7 @@ $('#sair').addEventListener('click', () => { localStorage.removeItem(GUARDA); lo
 
 // ---------- período ----------
 const PER = {tipo: 'hoje', de: null, ate: null};
-const PM = {analise: 0, janela: 'per', mostrar: 'recentes', ordem: 'gasto', camp: 'per', ck: 'total', aba: 'resumo', funilDia: null};
+const PM = {analise: 0, adCamp: 'todas', adCpa: 'todas', adVista: 'cards', cMostrar: 'gasto', cOrdem: 'gasto', cAberta: null, janela: 'per', mostrar: 'recentes', ordem: 'gasto', camp: 'per', ck: 'total', aba: 'resumo', funilDia: null};
 const diasDisp = () => D.dias.map((r) => r.dia).sort();
 const intervalo = () => {
   const Ds = diasDisp(), n = Ds.length; if (!n) return null;
@@ -207,6 +207,17 @@ const grafico = (pai, tipo) => {
   obs.observe(box);
 };
 
+// ---------- CPA (regra: até R$ 20 escala, até R$ 25 fica, acima corta) ----------
+const faixaCpa = (v, compras) => (!compras ? 'sem' : v <= ESCALA ? 'ok' : v <= LIMITE ? 'warn' : 'bad');
+const cpaTd = (k = 'custo_compra', kc = 'compras') => (r, td) => {
+  const v = num(r[k]), c = num(r[kc]) || 0, f = faixaCpa(v, c);
+  if (f === 'sem') { td.textContent = '—'; return; }
+  td.append(el('span', 'pill ' + f, money(v)));
+};
+const ORDENS = {gasto: ['Mais gasto', (x) => -(+x.gasto || 0)], cpa: ['Menor R$ por compra', (x) => (+x.compras ? +x.custo_compra : 1e9)], compras: ['Mais compras', (x) => -(+x.compras || 0)], roas: ['Maior ROAS', (x) => -(+x.roas_meta || 0)], ctr: ['Maior CTR', (x) => -(+x.ctr || 0)], toque: ['Toque mais barato', (x) => (+x.custo_toque || 1e9)]};
+const ordena = (rows, k) => [...rows].sort((a, b) => ORDENS[k][1](a) - ORDENS[k][1](b) || (+b.gasto || 0) - (+a.gasto || 0));
+const metAd = (total) => (total ? new Map(D.metricas.filter((r) => r.janela === 'total').map((r) => [r.id, r])) : somaAds(adsPer(), 'id'));
+
 // ---------- campanhas ----------
 const campPer = (total) => {
   if (total) return D.campanhas.filter((r) => r.janela === 'total').map((r) => ({...r})).sort((a, b) => +b.gasto - +a.gasto);
@@ -288,36 +299,87 @@ const leitura = (id) => {
 const seg2 = (opcoes, atual, ao) => { const s = el('div', 'seg'); opcoes.forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(v === atual)); b.onclick = () => ao(v); s.append(b); }); return s; };
 const sel = (opcoes, atual, ao, rot, id) => { const l = el('label'); l.append(rot + ' '); const s = el('select'); s.id = id; opcoes.forEach(([v, t]) => s.append(new Option(t, v))); s.value = atual; s.onchange = () => ao(s.value); l.append(s); return l; };
 TELAS.anuncios = (m) => {
-  const ms = PM.janela === 'total' ? new Map(D.metricas.filter((r) => r.janela === 'total').map((r) => [r.id, r])) : somaAds(adsPer(), 'id');
-  const g = (r, k) => +((ms.get(r.id) || {})[k]) || 0;
+  const ms = metAd(PM.janela === 'total'), g = (r, k) => +((ms.get(r.id) || {})[k]) || 0;
+  const camps = [...new Set(D.anuncios.map((r) => r.campanha).filter(Boolean))].sort();
+  if (PM.adCamp !== 'todas' && !camps.includes(PM.adCamp)) PM.adCamp = 'todas';
   const bar = el('div', 'barra-f');
   bar.append(seg2([['per', 'Período escolhido acima'], ['total', 'Desde o início']], PM.janela, (v) => { PM.janela = v; desenha(); }),
+    sel([['todas', 'Todas'], ...camps.map((c) => [c, c])], PM.adCamp, (v) => { PM.adCamp = v; desenha(); }, 'Campanha', 'sel-camp'),
     sel([['recentes', 'Rodando e desligados no período'], ['rodando', 'Só rodando'], ['desligados', 'Desligados'], ['todos', 'Todos']], PM.mostrar, (v) => { PM.mostrar = v; desenha(); }, 'Mostrar', 'sel-mostrar'),
-    sel([['gasto', 'Mais gasto'], ['compras', 'Mais compras'], ['toques', 'Mais toques'], ['custo_toque', 'Toque mais barato']], PM.ordem, (v) => { PM.ordem = v; desenha(); }, 'Ordenar por', 'sel-ordem'));
+    sel([['todas', 'Qualquer'], ['ok', 'Até R$ 20'], ['warn', 'R$ 20 a R$ 25'], ['bad', 'Acima de R$ 25'], ['sem', 'Sem compra']], PM.adCpa, (v) => { PM.adCpa = v; desenha(); }, 'R$ por compra', 'sel-cpa'),
+    sel(Object.entries(ORDENS).map(([k, v]) => [k, v[0]]), PM.ordem in ORDENS ? PM.ordem : 'gasto', (v) => { PM.ordem = v; desenha(); }, 'Ordenar por', 'sel-ordem'),
+    seg2([['cards', 'Cartões'], ['tabela', 'Tabela']], PM.adVista, (v) => { PM.adVista = v; desenha(); }));
   m.append(bar);
+  if (PM.adCamp !== 'todas') { const c = el('button', 'filtro', 'Campanha: ' + PM.adCamp + '  ✕'); c.type = 'button'; c.title = 'Tirar o filtro'; c.onclick = () => { PM.adCamp = 'todas'; desenha(); }; m.append(c); }
   const f = {rodando: (r) => r.rodando === 'sim', desligados: (r) => r.rodando !== 'sim', todos: () => true, recentes: (r) => r.rodando === 'sim' || g(r, 'gasto') > 0}[PM.mostrar];
-  const ct = (r) => { const v = num((ms.get(r.id) || {}).custo_toque); return v == null ? 1e9 : v; };
-  const ord = {gasto: (a, b) => g(b, 'gasto') - g(a, 'gasto'), compras: (a, b) => g(b, 'compras') - g(a, 'compras') || g(b, 'gasto') - g(a, 'gasto'), toques: (a, b) => g(b, 'toques') - g(a, 'toques'), custo_toque: (a, b) => ct(a) - ct(b)}[PM.ordem];
-  const rows = D.anuncios.filter(f).sort((a, b) => (PM.mostrar === 'recentes' ? (b.rodando === 'sim') - (a.rodando === 'sim') : 0) || ord(a, b));
-  const s = (k) => rows.reduce((t, r) => t + g(r, k), 0);
-  m.append(el('p', 'nota', `${rows.length} anúncios: ${money(s('gasto'))} gastos, ${int(s('toques'))} toques no WhatsApp e ${int(s('compras'))} compras. As compras por anúncio são as que a Meta contou. A etiqueta de cada um segue a regra dos 3 dias.`));
+  const base = D.anuncios.filter((r) => f(r) && (PM.adCamp === 'todas' || r.campanha === PM.adCamp) && (PM.adCpa === 'todas' || faixaCpa(g(r, 'custo_compra'), g(r, 'compras')) === PM.adCpa))
+    .map((r) => ({...r, ...Object.fromEntries(['gasto', 'compras', 'toques', 'custo_compra', 'custo_toque', 'ctr', 'roas_meta', 'impressoes', 'cpm'].map((k) => [k, (ms.get(r.id) || {})[k]]))}));
+  const rows = ordena(base, PM.ordem in ORDENS ? PM.ordem : 'gasto').sort((a, b) => (PM.mostrar === 'recentes' ? (b.rodando === 'sim') - (a.rodando === 'sim') : 0));
+  const s = (k) => rows.reduce((t2, r) => t2 + (+r[k] || 0), 0), cs = s('compras');
+  m.append(el('p', 'nota', `${rows.length} anúncios: ${money(s('gasto'))} gastos, ${int(s('toques'))} toques, ${int(cs)} compras` + (cs ? ` (${money(s('gasto') / cs)} por compra)` : '') + '. Compras por anúncio são as que a Meta contou. Cores do R$ por compra: verde até R$ 20, amarelo até R$ 25, vermelho acima.'));
+  if (!rows.length) { m.append(el('p', 'nota', 'Nenhum anúncio com esses filtros.')); return; }
+  if (PM.adVista === 'tabela') {
+    const tb = tabela([['nome', 'Anúncio', (r, td) => { td.className = 'cp-n'; td.append(el('b', null, r.nome), el('span', 'cp-s', [r.codigo, r.formato].filter(Boolean).join(' · '))); }], ['campanha', 'Campanha', (r, td) => { const b = el('button', 'link', r.campanha); b.type = 'button'; b.onclick = () => { PM.adCamp = r.campanha; desenha(); }; td.append(b); }], ['status', 'Situação'], ['gasto', 'Gasto', money], ['compras', 'Compras', int], ['custo_compra', 'R$ por compra', cpaTd()], ['toques', 'Toques', int], ['custo_toque', 'R$ por toque', money], ['ctr', 'CTR', pct], ['roas_meta', 'ROAS', dec]], rows, {cls: 'cards-m', linha: (r, tr) => { if (r.rodando !== 'sim') tr.className = 'apag'; }});
+    tb.style.marginTop = '12px'; m.append(tb); return;
+  }
   const gal = el('div', 'gal'); gal.style.marginTop = '12px';
   rows.forEach((r) => {
     const c = el('article', 'card' + (r.rodando === 'sim' ? '' : ' off')), ft = el('div', 'foto'), src = imgDe(r.imagem);
     if (src) { const i = el('img'); i.src = src; i.alt = r.nome; i.loading = 'lazy'; ft.append(i); }
     ft.append(el('span', 'st ' + (SEL[r.status] || ''), r.status));
-    const cb = el('div', 'cb'); cb.append(el('h3', null, r.nome), el('p', 'meta', [r.codigo, r.formato, r.campanha].filter(Boolean).join(' · ')));
+    const cb = el('div', 'cb'), mt = el('p', 'meta'); mt.append([r.codigo, r.formato].filter(Boolean).join(' · ') + ' · ');
+    const lk = el('button', 'link', r.campanha); lk.type = 'button'; lk.title = 'Ver só os anúncios desta campanha'; lk.onclick = () => { PM.adCamp = r.campanha; desenha(); }; mt.append(lk);
+    cb.append(el('h3', null, r.nome), mt);
     const l = r.rodando === 'sim' ? leitura(r.id) : null; if (l) cb.append(el('span', 'selo ' + l[1], l[0]));
-    const mm = ms.get(r.id) || {}, dl = el('dl', 'nums');
-    [['Gasto', 'gasto', money], ['Compras', 'compras', int], ['Toques', 'toques', int], ['R$ por compra', 'custo_compra', money], ['R$ por toque', 'custo_toque', money], ['CTR', 'ctr', pct], ['Impressões', 'impressoes', int], ['CPM', 'cpm', money]].forEach(([t, k, fm]) => { const d = el('div'); d.append(el('dt', null, t), el('dd', null, mostra(num(mm[k]), fm))); dl.append(d); });
+    const dl = el('dl', 'nums');
+    [['Gasto', 'gasto', money], ['Compras', 'compras', int], ['Toques', 'toques', int], ['R$ por compra', 'custo_compra', null], ['R$ por toque', 'custo_toque', money], ['CTR', 'ctr', pct], ['Impressões', 'impressoes', int], ['CPM', 'cpm', money]].forEach(([t2, k, fm]) => {
+      const d = el('div'), dd = el('dd'); if (fm) dd.textContent = mostra(num(r[k]), fm); else cpaTd()(r, dd); d.append(el('dt', null, t2), dd); dl.append(d);
+    });
     cb.append(dl); c.append(ft, cb); gal.append(c);
   });
   m.append(gal);
 };
 TELAS.campanhas = (m) => {
-  const bar = el('div', 'barra-f'); bar.append(seg2([['per', 'Período escolhido acima'], ['total', 'Desde o início']], PM.camp, (v) => { PM.camp = v; desenha(); })); m.append(bar);
-  m.append(el('p', 'nota', 'As campanhas ligadas somam ' + money(+D.agora[0].orcamento) + ' de verba por dia. Compras e ROAS são os que a Meta contou.'));
-  const t = tabelaCamp(campPer(PM.camp === 'total'), true); t.style.marginTop = '12px'; m.append(t);
+  const total = PM.camp === 'total';
+  const bar = el('div', 'barra-f');
+  bar.append(seg2([['per', 'Período escolhido acima'], ['total', 'Desde o início']], PM.camp, (v) => { PM.camp = v; PM.cAberta = null; desenha(); }),
+    sel([['gasto', 'Com gasto'], ['ligadas', 'Só ligadas'], ['testes', 'Só testes'], ['todas', 'Todas']], PM.cMostrar, (v) => { PM.cMostrar = v; desenha(); }, 'Mostrar', 'sel-cmostrar'),
+    sel(Object.entries(ORDENS).map(([k, v]) => [k, v[0]]), PM.cOrdem, (v) => { PM.cOrdem = v; desenha(); }, 'Ordenar por', 'sel-cordem'));
+  m.append(bar);
+  const hoje = new Map(D.campanhas.filter((r) => r.janela === 'hoje').map((r) => [r.id, r]));
+  let rows = campPer(total);
+  if (PM.cMostrar !== 'gasto') {
+    const tem = new Set(rows.map((r) => r.id));
+    hoje.forEach((i, id) => { if (!tem.has(id)) rows.push({id, campanha: i.campanha, situacao: i.situacao, orcamento: num(i.orcamento), tipo: i.tipo, sobre: i.sobre, gasto: 0, compras: 0, toques: 0}); });
+  }
+  rows = rows.filter({gasto: (r) => +r.gasto > 0, ligadas: (r) => r.situacao === 'Rodando', testes: (r) => /Teste/.test(r.tipo || ''), todas: () => true}[PM.cMostrar]);
+  rows = ordena(rows, PM.cOrdem);
+  const s = (k) => rows.reduce((t2, r) => t2 + (+r[k] || 0), 0), g = s('gasto'), c = s('compras');
+  const kp = el('div', 'kpis-c');
+  [['Verba por dia (ligadas)', money(+D.agora[0].orcamento)], ['Gasto', money(g)], ['Compras (Meta)', int(c)], ['R$ por compra', c ? money(g / c) : '—', c ? faixaCpa(g / c, c) : '']].forEach(([t2, v, f]) => { const d = el('div', 'kc'); d.append(el('span', null, t2), el('b', f ? 'cor-' + f : null, v)); kp.append(d); });
+  m.append(kp);
+  m.append(el('p', 'nota', 'Toque no nome de uma campanha para ver os anúncios dela aqui mesmo. Compras e ROAS são os que a Meta contou.'));
+  const ms = metAd(total), ads = (nome) => ordena(D.anuncios.filter((a) => a.campanha === nome && (a.rodando === 'sim' || +((ms.get(a.id) || {}).gasto) > 0)).map((a) => ({...a, ...(ms.get(a.id) || {}), id: a.id})), 'gasto');
+  const nomeCl = (r, td) => {
+    td.className = 'cp-n'; const b = el('button', 'cp-b'); b.type = 'button'; b.setAttribute('aria-expanded', String(PM.cAberta === r.id));
+    b.append(el('span', 'seta', PM.cAberta === r.id ? '▾' : '▸'), el('b', null, r.campanha)); b.onclick = () => { PM.cAberta = PM.cAberta === r.id ? null : r.id; desenha(); };
+    td.append(b);
+    if (r.tipo) td.append(el('span', 'tag ' + (r.tipo === 'Teste novo' ? 't-novo' : r.tipo === 'Principal' ? 't-princ' : 't-outro'), r.tipo));
+    if (r.sobre) td.append(el('span', 'cp-s', r.sobre));
+  };
+  const cols = [['campanha', 'Campanha', nomeCl], ['situacao', 'Situação'], ['orcamento', 'Verba por dia', money], ['gasto', 'Gasto', money], ['compras', 'Compras', int], ['custo_compra', 'R$ por compra', cpaTd()], ['toques', 'Toques', int], ['custo_toque', 'R$ por toque', money], ['roas_meta', 'ROAS', dec], ['ctr', 'CTR', pct], ['cpm', 'CPM', money]];
+  const t = tabela(cols, rows, {cls: 'cards-m', linha: (r, tr) => { if (r.tipo === 'Teste novo') tr.className = 'dest'; }, vazio: 'Nenhuma campanha com esse filtro.'});
+  t.style.marginTop = '12px';
+  if (PM.cAberta) {
+    const tr = [...t.querySelectorAll('tbody tr')][rows.findIndex((r) => r.id === PM.cAberta)], r = rows.find((x) => x.id === PM.cAberta);
+    if (tr && r) {
+      const ex = el('tr', 'exp'), td = el('td'); td.colSpan = cols.length; const lista = ads(r.campanha);
+      td.append(lista.length ? tabela([['nome', 'Anúncio', (a, c2) => { c2.className = 'cp-n'; c2.append(el('b', null, a.nome), el('span', 'cp-s', [a.codigo, a.formato, a.status].filter(Boolean).join(' · '))); }], ['gasto', 'Gasto', money], ['compras', 'Compras', int], ['custo_compra', 'R$ por compra', cpaTd()], ['toques', 'Toques', int], ['ctr', 'CTR', pct]], lista, {cls: 'cards-m mini'}) : el('p', 'nota', 'Nenhum anúncio com gasto neste período.'));
+      const ir = el('button', 'link', 'Abrir estes anúncios na aba Anúncios →'); ir.type = 'button'; ir.onclick = () => { PM.adCamp = r.campanha; vaiPara('anuncios'); };
+      td.append(ir); ex.append(td); tr.after(ex);
+    }
+  }
+  m.append(t);
   secao(m, 'Onde os anúncios apareceram nos últimos 3 dias', 'Os lugares com pouca verba estão somados em “Outros lugares”.').append(tabela([['posicao', 'Lugar'], ['gasto', 'Gasto', money], ['parte', 'Parte da verba', pct], ['ctr', 'CTR', pct], ['toques', 'Toques', int], ['custo_toque', 'R$ por toque', money], ['compras', 'Compras', int], ['custo_compra', 'R$ por compra', money]], D.posicao));
 };
 TELAS.testes = (m) => {
