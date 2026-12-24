@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d1015">
+<title>Link sem pagamento · MoonShop</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+#app{max-width:760px}
+.filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.filtros input{flex:1 1 220px;font-size:16px;padding:9px 14px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.pes{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:12px}
+.pes.enviada{opacity:.6}
+.acoes a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;padding:0 16px;font-weight:600;text-decoration:none}
+.acoes .zap{background:#16a34a;color:#fff;flex:1 1 180px}
+.tempo{font-size:13px;color:var(--mut)}
+.grupo{margin:22px 0 4px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+#seg-pl{flex-wrap:wrap}
+.pes-t{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.pes h2{margin:0;font-size:17px;overflow-wrap:anywhere}
+.pes-t span{color:var(--mut);font-size:13px;flex:none}
+.pes dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0}
+.pes dt{color:var(--mut)}.pes dd{margin:0;overflow-wrap:anywhere}
+.pes-t .nova{color:var(--bad);margin-left:8px;font-size:12.5px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px}
+.acoes button{min-height:44px;border-radius:10px;padding:0 16px;cursor:pointer;border:1px solid var(--line);background:var(--panel2);font-weight:600}
+.acoes .copiar{background:var(--azul);border-color:var(--azul);color:#fff;flex:1 1 180px}
+</style>
+</head>
+<body>
+<div id="entrada" class="entrada">
+  <form id="form-senha" class="entrada-caixa">
+    <div class="marca"><span class="marca-ic">M</span> Link sem pagamento</div>
+    <p>Digite a senha (a mesma da página de MEDs).</p>
+    <input type="text" name="username" value="retomada" autocomplete="username" hidden>
+    <label for="senha">Senha</label>
+    <input id="senha" name="password" type="password" autocomplete="current-password" required>
+    <label class="lembrar"><input type="checkbox" id="lembrar" checked> Lembrar neste aparelho</label>
+    <button type="submit" id="entrar">Abrir</button>
+    <p class="erro" id="erro" role="alert" hidden></p>
+  </form>
+</div>
+<div id="app" hidden>
+  <header class="topo">
+    <div class="topo-l"><span class="marca-ic">M</span><div><h1>Receberam o link e não pagaram</h1><p class="sub" id="atualizado"></p></div></div>
+    <button class="sair" id="sair" type="button">Sair</button>
+  </header>
+  <p class="sub">Pessoas que receberam o link há mais de 5 horas e ainda não pagaram. Mande a mensagem, toque em "Já enviei" e siga para a próxima.</p>
+  <div class="filtros">
+    <div class="seg" id="seg" role="group" aria-label="Quais mostrar"></div>
+    <div class="seg" id="seg-pl" role="group" aria-label="Plataforma"></div>
+    <input id="busca" type="search" placeholder="Buscar número" aria-label="Buscar número" inputmode="numeric">
+  </div>
+  <main id="lista"></main>
+</div>
+<script src="retomada.js"></script>
+</body>
+</html>
